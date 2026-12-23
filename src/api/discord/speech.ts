@@ -72,6 +72,14 @@ export class SpeechHandler {
   }
 
   /**
+   * Makes the next speaker be named again, even if they spoke last. Used when
+   * someone else got a word in, such as by typing.
+   */
+  forgetLastSpeaker(): void {
+    this.lastSpeakerId = null;
+  }
+
+  /**
    * Subscribes to the user's audio unless someone is already being streamed,
    * and names them to the agent when they take over from someone else.
    * The stream ends itself after a short period without voice packets.

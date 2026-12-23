@@ -8,7 +8,12 @@ const token = requireEnv('DISCORD_BOT_TOKEN');
 requireEnv('AGENT_ID');
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
 });
 
 client.on(Events.InteractionCreate, interaction => {

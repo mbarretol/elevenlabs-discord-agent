@@ -13,6 +13,12 @@ import type { ClientEvent, ClientToolCallEvent, ServerEvent } from './types/webs
 /** A tool the agent can call. Its result, or the message of the error it throws, is sent back. */
 export type ClientTool = (parameters: Record<string, unknown>) => Promise<string>;
 
+/**
+ * Why ElevenLabs closed the session: the agent hung up with its end_call tool,
+ * or the session ended for another reason, such as the silence timeout.
+ */
+export type AgentEndReason = 'end_call' | 'closed';
+
 export interface AgentOptions {
   url: string;
   audioPlayer: AudioPlayer;
@@ -32,6 +38,8 @@ export class Agent {
   /** Latency measurements for the user's latest turn, until the agent starts answering it. */
   private turn: { speechEndedAt: number; transcriptAt?: number } | null = null;
   private pingMs: number | null = null;
+  private endCallUsed = false;
+  private closeReason: AgentEndReason | null = null;
 
   constructor({ url, audioPlayer, tools = {} }: AgentOptions) {
     this.url = url;
@@ -56,6 +64,7 @@ export class Agent {
       logger.info(`ElevenLabs Agent WebSocket closed with code ${code}. Reason: ${reason}`);
       if (this.socket !== socket) return;
 
+      this.closeReason = this.endCallUsed ? 'end_call' : 'closed';
       this.disconnect();
       onClose();
     });
@@ -65,6 +74,11 @@ export class Agent {
       socket.once('error', reject);
     });
     logger.info('Connected to ElevenLabs Agent WebSocket.');
+  }
+
+  /** Why ElevenLabs closed the session, or null while it is open or when the bot closed it. */
+  public get endReason(): AgentEndReason | null {
+    return this.closeReason;
   }
 
   /**
@@ -85,6 +99,13 @@ export class Agent {
    */
   public appendInputAudio(buffer: Buffer): void {
     this.send({ user_audio_chunk: buffer.toString('base64') });
+  }
+
+  /**
+   * Sends a typed message to the agent, which answers it like speech.
+   */
+  public sendUserMessage(text: string): void {
+    this.send({ type: 'user_message', text });
   }
 
   /**
@@ -137,6 +158,12 @@ export class Agent {
         case 'client_tool_call':
           await this.handleClientToolCall(event.client_tool_call);
           break;
+        case 'agent_tool_response': {
+          const { tool_name: name, tool_type: type, is_error: isError } = event.agent_tool_response;
+          logger.info(`Agent used ${type} tool ${name}${isError ? ', which failed' : ''}.`);
+          if (name === 'end_call' && !isError) this.endCallUsed = true;
+          break;
+        }
       }
     } catch (error) {
       logger.error(error, 'Error handling ElevenLabs Agent WebSocket message');

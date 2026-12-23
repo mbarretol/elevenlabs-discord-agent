@@ -7,8 +7,9 @@ A Discord bot that enables natural, real-time voice interactions in your server 
 - **Slash Command Support**: `/talk` starts a voice session and `/leave` disconnects the bot.
 - **Real-time Conversations**: WebSocket input and output streaming for low latency voice conversations.
 - **Interruption Handling**: The bot is able to handle interruptions gracefully.
-- **Speaker Awareness**: The agent knows the server, the channel, who is in the call, and who is speaking, so it can address people by name in group conversations.
-- **Group Etiquette**: The agent stays silent when people in the call talk to each other, leaves when asked to, and hangs up after 5 minutes without anyone speaking. Short reactions like "yeah", "genau" or "lol" do not interrupt it.
+- **Speaker Awareness**: The agent knows the server, the channel, who is in the call, who joins or leaves, and who is speaking, so it can address people by name in group conversations.
+- **Typing to the Agent**: Messages typed in the voice channel's text chat during a session reach the agent, which answers them out loud. Handy for anyone who is muted.
+- **Group Etiquette**: The agent stays silent when people in the call talk to each other, leaves when asked to, and hangs up after 5 minutes without anyone speaking or as soon as everyone else has left. When it leaves on its own, it posts why in the channel where `/talk` was used. Short reactions like "yeah", "genau" or "lol" do not interrupt it.
 - **Discord Message Search Tool**: The bundled ElevenLabs agent can search previous Discord messages by text, channel, or first/latest message. Searches are limited to channels that the member who ran `/talk` can read.
 - **Soundboard Tools**: The agent can list and play the server's soundboard sounds, or Discord's default ones, in the voice channel. Playing needs the member who ran `/talk` to have the Use Soundboard permission, and does not work in stage channels.
 
@@ -38,7 +39,7 @@ A Discord bot that enables natural, real-time voice interactions in your server 
 4. Go to the settings tab and click Bot.
    - Click "Reset Token" and keep the token for setup.
    - Disable "Public Bot" unless you want your bot to be visible by everyone.
-   - Enable "Message Content Intent". Discord restricts message search without it.
+   - Enable "Message Content Intent". Message search and typing to the agent need it.
 
 5. Go to the OAuth2 tab and copy your "Client ID".
 
