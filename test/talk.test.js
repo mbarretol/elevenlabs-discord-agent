@@ -20,10 +20,12 @@ function setup(t) {
   channel.members.set(member.id, member);
   const edits = [];
   const replies = [];
+  const posts = [];
   const interaction = {
     client,
     guildId: guild.id,
     member,
+    channel: { send: async message => posts.push(message.embeds[0].data.description) },
     inCachedGuild: () => true,
     deferReply: async () => {},
     editReply: async response => edits.push(response.embeds[0].data.title),
@@ -33,7 +35,7 @@ function setup(t) {
   const connection = () => getVoiceConnection(guild.id);
   process.env.AGENT_ID = 'test';
   t.after(() => connection()?.destroy());
-  return { interaction, edits, replies, connect, connection };
+  return { interaction, edits, replies, posts, connect, connection };
 }
 
 test('/talk starts one session for concurrent commands and waits for Discord voice', async t => {
@@ -53,36 +55,54 @@ test('/talk starts one session for concurrent commands and waits for Discord voi
   assert.deepEqual(edits, ['Connected']);
 });
 
-test('/talk releases the guild if deferring fails and cancels a destroyed join', async t => {
-  const { interaction, edits, connection } = setup(t);
-  await assert.rejects(
-    execute({
-      ...interaction,
-      deferReply: async () => {
-        throw new Error('expired');
-      },
-    }),
-    /expired/
-  );
-
-  const retry = execute(interaction);
+test('/talk says goodbye when the conversation ends', async t => {
+  const { interaction, posts, connection } = setup(t);
+  const pending = execute(interaction);
   await setImmediate();
-  connection().destroy();
-  await retry;
-  assert.deepEqual(edits, ['Voice Session Failed']);
+  const voice = connection();
+  voice.state = { ...voice.state, status: VoiceConnectionStatus.Ready };
+  await pending;
+  assert.deepEqual(posts, []);
+
+  voice.destroy();
+  assert.deepEqual(posts, ['The conversation ended.']);
+});
+
+test('/talk leaves the channel if deferring the reply fails', async t => {
+  const { interaction, connect, connection } = setup(t);
+  await execute({
+    ...interaction,
+    deferReply: async () => {
+      throw new Error('expired');
+    },
+  });
+
+  assert.equal(connect.mock.callCount(), 0);
   assert.equal(connection(), undefined);
 });
 
 test('/talk cleans up when Discord voice never becomes ready', async t => {
-  const { interaction, edits, connection } = setup(t);
-  const timeout = new AbortController();
-  t.mock.method(AbortSignal, 'timeout', () => timeout.signal);
+  const { interaction, edits, posts, connection } = setup(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const pending = execute(interaction);
   await setImmediate();
   assert.ok(connection());
-  timeout.abort();
+  t.mock.timers.tick(20_000);
   await pending;
 
   assert.deepEqual(edits, ['Voice Session Failed']);
+  assert.deepEqual(posts, []);
   assert.equal(connection(), undefined);
+});
+
+test('/talk reports a failure when the call ends while connecting', async t => {
+  const { interaction, edits, connection } = setup(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pending = execute(interaction);
+  await setImmediate();
+  connection().destroy();
+  t.mock.timers.tick(20_000);
+  await pending;
+
+  assert.deepEqual(edits, ['Voice Session Failed']);
 });

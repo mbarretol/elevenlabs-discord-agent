@@ -66,14 +66,7 @@
     "conversation": {
       "text_only": false,
       "max_duration_seconds": 7200,
-      "client_events": [
-        "audio",
-        "interruption",
-        "user_transcript",
-        "agent_response",
-        "ping",
-        "agent_tool_response"
-      ],
+      "client_events": ["audio", "interruption", "user_transcript", "agent_response", "ping"],
       "monitoring_enabled": false,
       "monitoring_events": ["user_transcript", "agent_response", "agent_response_correction"],
       "source_attribution": false

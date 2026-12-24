@@ -10,6 +10,7 @@ import { logger } from '../../config/logger.js';
 import type { Agent } from '../elevenlabs/agent.js';
 
 const SAMPLE_RATE = 16_000;
+const CHANNELS = 1; // mono
 const BYTES_PER_SAMPLE = 2;
 const FRAME_MS = 20;
 const STREAM_INACTIVITY_MS = 300;
@@ -18,15 +19,10 @@ const RECONNECT_TIMEOUT_MS = 5_000;
 // Discord sends nothing while a user is silent, but the agent detects the end of
 // a turn from the silence it hears, like from an always-on microphone. The bot
 // therefore streams silence in real time whenever no voice is coming in.
-const silence = (ms: number) => Buffer.alloc((SAMPLE_RATE * BYTES_PER_SAMPLE * ms) / 1000);
-const SILENCE_FRAME = silence(FRAME_MS);
+const SILENCE_FRAME = Buffer.alloc((SAMPLE_RATE * BYTES_PER_SAMPLE * FRAME_MS) / 1000);
 // How long without voice packets before the user counts as silent. Leaves room
 // for network jitter, which would otherwise insert silence mid-sentence.
 const SILENCE_AFTER_MS = 60;
-// Silence sent at once when the user stops, ahead of real time. It gives the
-// turn detection a head start; the real-time silence that follows is what
-// guarantees an answer. Lower it if the agent cuts users off during pauses.
-const HEAD_START_SILENCE = silence(300);
 // Discord clients end each transmission with these Opus frames. They are
 // dropped so the end of speech is detected at the last voice packet.
 const OPUS_SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -42,7 +38,7 @@ export class SpeechHandler {
   private readonly agent: Agent;
   private readonly connection: VoiceConnection;
   private readonly getSpeakerName: SpeakerNameResolver;
-  private readonly decoder = new opus.OpusEncoder(SAMPLE_RATE, 1);
+  private readonly decoder = new opus.OpusEncoder(SAMPLE_RATE, CHANNELS);
   private speaker: { userId: string; stream: AudioReceiveStream } | null = null;
   private lastSpeakerId: string | null = null;
   private silenceTimer: NodeJS.Timeout | undefined;
@@ -131,13 +127,11 @@ export class SpeechHandler {
   private sendSilence(): void {
     if (Date.now() - this.lastVoiceAt < SILENCE_AFTER_MS) return;
 
-    if (this.userSilent) {
-      this.agent.appendInputAudio(SILENCE_FRAME);
-      return;
+    if (!this.userSilent) {
+      this.userSilent = true;
+      this.agent.markUserSpeechEnd(this.lastVoiceAt);
     }
-    this.userSilent = true;
-    this.agent.markUserSpeechEnd(this.lastVoiceAt);
-    this.agent.appendInputAudio(HEAD_START_SILENCE);
+    this.agent.appendInputAudio(SILENCE_FRAME);
   }
 
   /**

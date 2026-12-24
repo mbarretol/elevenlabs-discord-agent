@@ -1,5 +1,5 @@
 import { getVoiceConnection } from '@discordjs/voice';
-import { ChatInputCommandInteraction, SlashCommandBuilder } from 'discord.js';
+import { ChatInputCommandInteraction, MessageFlags, SlashCommandBuilder } from 'discord.js';
 import { Embeds } from '../utils/embedHelper.js';
 
 export const data = new SlashCommandBuilder()
@@ -17,7 +17,9 @@ export async function execute(interaction: ChatInputCommandInteraction): Promise
   }
 
   connection.destroy();
+  // Only for the user: /talk posts publicly that the conversation ended.
   await interaction.reply({
     embeds: [Embeds.success('Voice Channel Left', 'Successfully left the voice channel.')],
+    flags: MessageFlags.Ephemeral,
   });
 }

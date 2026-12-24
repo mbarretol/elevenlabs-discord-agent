@@ -9,7 +9,7 @@ import { readAgentConfig, sendAgentConfig } from './agentApi.mjs';
 const rootDir = resolve(import.meta.dirname, '..');
 const envPath = resolve(rootDir, '.env');
 const envExamplePath = resolve(rootDir, 'env.example');
-// Voice, posting why a session ended, plus what the message search and
+// Voice, posting that a session ended, plus what the message search and
 // soundboard tools need.
 const invitePermissions =
   PermissionFlagsBits.Connect |

@@ -232,31 +232,6 @@ test('Agent stops playback when it is disconnected', async t => {
   assert.deepEqual(errors, []);
 });
 
-test('Agent reports end_call as the reason ElevenLabs closed the session', async t => {
-  const { agent, remote, sendEvent, closes } = await startSession(t);
-
-  sendEvent({
-    type: 'agent_tool_response',
-    agent_tool_response: { tool_name: 'end_call', tool_type: 'system', is_error: false },
-  });
-  remote.close();
-  await waitFor(() => closes() === 1);
-
-  assert.equal(agent.endReason, 'end_call');
-});
-
-test('Agent reports other remote closes, but not its own disconnect, as an end reason', async t => {
-  const first = await startSession(t);
-  first.remote.close();
-  await waitFor(() => first.closes() === 1);
-  assert.equal(first.agent.endReason, 'closed');
-
-  const second = await startSession(t);
-  second.agent.disconnect();
-  await once(second.remote, 'close');
-  assert.equal(second.agent.endReason, null);
-});
-
 test('Agent answers pings', async t => {
   const { sendEvent, receiveEvent } = await startSession(t);
 

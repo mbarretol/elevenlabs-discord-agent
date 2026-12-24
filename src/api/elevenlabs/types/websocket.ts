@@ -41,16 +41,6 @@ export interface ClientToolCallEvent {
   };
 }
 
-/** Sent after the agent used any tool, including system tools such as end_call. */
-export interface AgentToolResponseEvent {
-  type: 'agent_tool_response';
-  agent_tool_response: {
-    tool_name: string;
-    tool_type: string;
-    is_error: boolean;
-  };
-}
-
 /** The server events the bot acts on. Other event types are ignored. */
 export type ServerEvent =
   | AudioEvent
@@ -58,8 +48,7 @@ export type ServerEvent =
   | UserTranscriptEvent
   | AgentResponseEvent
   | PingEvent
-  | ClientToolCallEvent
-  | AgentToolResponseEvent;
+  | ClientToolCallEvent;
 
 export interface UserAudioChunkEvent {
   user_audio_chunk: string;

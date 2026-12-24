@@ -11,7 +11,6 @@ const PCM_FRAME_BYTES = 640;
 const OPUS_PACKET = new opus.OpusEncoder(16_000, 1).encode(Buffer.alloc(PCM_FRAME_BYTES));
 // The frame Discord clients send at the end of each transmission.
 const OPUS_SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
-const HEAD_START_BYTES = 9_600;
 
 class FakeConnection extends EventEmitter {
   state = { status: VoiceConnectionStatus.Ready };
@@ -191,15 +190,15 @@ test('SpeechHandler streams silence in real time while no one speaks', async t =
   await nextTick();
   assert.equal(agent.audio.length, 3);
 
-  // 60 ms after the last voice packet, the end of speech is marked with a head start of silence.
+  // 60 ms after the last voice packet, the end of speech is marked and silence resumes.
   t.mock.timers.tick(20);
   assert.deepEqual(agent.speechEnds, []);
   t.mock.timers.tick(20);
   assert.deepEqual(agent.speechEnds, [1_100]);
   assert.equal(agent.audio.length, 4);
-  assert.equal(agent.audio[3].byteLength, HEAD_START_BYTES);
+  assert.equal(agent.audio[3].byteLength, PCM_FRAME_BYTES);
 
-  // Then real-time silence resumes.
+  // It is marked only once while the silence continues.
   t.mock.timers.tick(40);
   assert.equal(agent.audio.length, 6);
   assert.equal(agent.audio[5].byteLength, PCM_FRAME_BYTES);
