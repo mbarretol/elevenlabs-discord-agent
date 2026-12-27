@@ -1,6 +1,6 @@
 {
   "name": "elevenlabs-discord-voicebot",
-  "description": "Simple demo of ElevenLabs Agents WebSocket that enables Discord users to talk to LLMs via voice.",
+  "description": "Discord bot for real-time voice conversations with an ElevenLabs AI agent.",
   "license": "MIT",
   "main": "dist/api/discord/client.js",
   "type": "module",
