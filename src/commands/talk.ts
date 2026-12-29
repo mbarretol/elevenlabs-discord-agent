@@ -112,10 +112,9 @@ async function startSession(
       `In the call: ${people.join(', ')}.`
   );
 
-  watchTextChat(voiceChannel, connection, (name, text) => {
-    agent.sendUserMessage(`${name} wrote in the chat: ${text}`);
-    speech.forgetLastSpeaker();
-  });
+  watchTextChat(voiceChannel, connection, (name, text) =>
+    agent.sendUserMessage(`${name} wrote in the chat: ${text}`)
+  );
   watchCallMembers(voiceChannel, connection, agent, () => connection.destroy());
 }
 

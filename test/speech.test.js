@@ -131,26 +131,6 @@ test('SpeechHandler names the speaker to the agent when the speaker changes', as
   assert.deepEqual(agent.updates.slice(1), ['Name of user-2 is now speaking.']);
 });
 
-test('SpeechHandler names the last speaker again after forgetLastSpeaker', async () => {
-  const agent = createAgent();
-  const connection = new FakeConnection();
-  const handler = new SpeechHandler(agent, connection, async userId => `Name of ${userId}`);
-  await handler.initialize();
-  const { speaking } = connection.receiver;
-
-  speaking.emit('start', 'user-1');
-  await nextTick();
-  await endStream(connection);
-  handler.forgetLastSpeaker();
-  speaking.emit('start', 'user-1');
-  await nextTick();
-
-  assert.deepEqual(agent.updates, [
-    'Name of user-1 is now speaking.',
-    'Name of user-1 is now speaking.',
-  ]);
-});
-
 test('SpeechHandler still streams a speaker whose name cannot be found', async () => {
   const { agent, connection, speaking } = await createSession(async () => {
     throw new Error('Unknown Member');

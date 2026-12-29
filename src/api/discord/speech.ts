@@ -39,7 +39,7 @@ export class SpeechHandler {
   private readonly connection: VoiceConnection;
   private readonly getSpeakerName: SpeakerNameResolver;
   private readonly decoder = new opus.OpusEncoder(SAMPLE_RATE, CHANNELS);
-  private speaker: { userId: string; stream: AudioReceiveStream } | null = null;
+  private speakerStream: AudioReceiveStream | null = null;
   private lastSpeakerId: string | null = null;
   private silenceTimer: NodeJS.Timeout | undefined;
   private lastVoiceAt = 0;
@@ -68,20 +68,12 @@ export class SpeechHandler {
   }
 
   /**
-   * Makes the next speaker be named again, even if they spoke last. Used when
-   * someone else got a word in, such as by typing.
-   */
-  forgetLastSpeaker(): void {
-    this.lastSpeakerId = null;
-  }
-
-  /**
    * Subscribes to the user's audio unless someone is already being streamed,
    * and names them to the agent when they take over from someone else.
    * The stream ends itself after a short period without voice packets.
    */
   private handleSpeakingStart(userId: string): void {
-    if (this.speaker) return;
+    if (this.speakerStream) return;
 
     if (userId !== this.lastSpeakerId) {
       this.lastSpeakerId = userId;
@@ -91,12 +83,12 @@ export class SpeechHandler {
     const stream = this.connection.receiver.subscribe(userId, {
       end: { behavior: EndBehaviorType.AfterInactivity, duration: STREAM_INACTIVITY_MS },
     });
-    this.speaker = { userId, stream };
+    this.speakerStream = stream;
 
     stream.on('data', (packet: Buffer) => this.forwardAudio(packet));
     stream.on('error', error => logger.error(error, `Error receiving user audio: ${userId}`));
     stream.once('close', () => {
-      this.speaker = null;
+      this.speakerStream = null;
     });
   }
 
@@ -156,7 +148,7 @@ export class SpeechHandler {
   private handleDestroy(): void {
     logger.info('Voice connection destroyed. Cleaning up.');
     clearInterval(this.silenceTimer);
-    this.speaker?.stream.destroy();
+    this.speakerStream?.destroy();
     this.agent.disconnect();
   }
 }
