@@ -2,9 +2,9 @@ import {
   ChannelType,
   type GuildBasedChannel,
   type GuildMember,
+  type GuildSearchMessagesOptions,
+  MessageSearchSortMode,
   PermissionFlagsBits,
-  type RESTGetAPIGuildMessagesSearchResult,
-  Routes,
 } from 'discord.js';
 import type { ClientTool } from '../api/elevenlabs/agent.js';
 
@@ -52,13 +52,16 @@ export function createSearchDiscordMessagesTool(
     const limit =
       typeof params.limit === 'number' ? Math.trunc(params.limit) : DEFAULT_RESULT_LIMIT;
 
-    const searchParams = new URLSearchParams({
-      limit: String(Math.max(1, Math.min(MAX_RESULT_LIMIT, limit))),
-    });
-    if (query) searchParams.set('content', query);
+    const options: GuildSearchMessagesOptions = {
+      limit: Math.max(1, Math.min(MAX_RESULT_LIMIT, limit)),
+      cache: false,
+      // Fail instead of keeping the conversation waiting. The agent gets the error.
+      retryIfIndexNotYetAvailable: false,
+    };
+    if (query) options.content = query;
     if (mode === 'first' || mode === 'latest') {
-      searchParams.set('sort_by', 'timestamp');
-      searchParams.set('sort_order', mode === 'first' ? 'asc' : 'desc');
+      options.sortBy = MessageSearchSortMode.Timestamp;
+      options.sortOrder = mode === 'first' ? 'asc' : 'desc';
     }
 
     // Without a channel the search covers the whole server.
@@ -72,30 +75,21 @@ export function createSearchDiscordMessagesTool(
     } else if (!allChannels) {
       searchChannelId = channelId;
     }
-    if (searchChannelId) searchParams.set('channel_id', searchChannelId);
+    if (searchChannelId) options.channelIds = [searchChannelId];
 
-    const result = (await guild.client.rest.get(Routes.guildMessagesSearch(guild.id), {
-      query: searchParams,
-    })) as RESTGetAPIGuildMessagesSearchResult;
-
-    if ('retry_after' in result) {
-      throw new Error(
-        `Discord is still indexing this server. Try again in ${result.retry_after} seconds.`
-      );
-    }
-
-    const messages = result.messages
-      .flat()
-      .filter(message => searchChannelId || canRead(guild.channels.cache.get(message.channel_id)));
+    const result = await guild.searchMessages(options);
+    const messages = [...result.messages.values()].filter(
+      message => searchChannelId || canRead(guild.channels.cache.get(message.channelId))
+    );
 
     return JSON.stringify({
       // The server-wide total would count messages the member cannot read.
-      totalResults: searchChannelId ? result.total_results : messages.length,
+      totalResults: searchChannelId ? result.totalResults : messages.length,
       results: messages.map(message => ({
-        author: message.author.global_name ?? message.author.username,
-        timestamp: message.timestamp,
+        author: message.author.displayName,
+        timestamp: message.createdAt.toISOString(),
         content: (message.content.trim() || '[content unavailable]').slice(0, MAX_CONTENT_LENGTH),
-        url: `https://discord.com/channels/${guild.id}/${message.channel_id}/${message.id}`,
+        url: message.url,
       })),
     });
   };
