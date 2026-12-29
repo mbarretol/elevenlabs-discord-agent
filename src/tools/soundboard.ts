@@ -1,11 +1,8 @@
 import {
-  type APISoundboardSound,
   ChannelType,
   type GuildMember,
   PermissionFlagsBits,
-  type RESTGetAPIGuildSoundboardSoundsResult,
-  type RESTGetAPISoundboardDefaultSoundsResult,
-  Routes,
+  type SoundboardSound,
   type VoiceBasedChannel,
 } from 'discord.js';
 import type { ClientTool } from '../api/elevenlabs/agent.js';
@@ -24,25 +21,19 @@ export function createSoundboardTools(
   member: GuildMember,
   voiceChannel: VoiceBasedChannel
 ): Record<'list_soundboard_sounds' | 'play_soundboard_sound', ClientTool> {
-  const { rest } = member.client;
-
-  const fetchSounds = async (): Promise<APISoundboardSound[]> => {
+  const fetchSounds = async (): Promise<SoundboardSound[]> => {
     const [guildSounds, defaultSounds] = await Promise.all([
-      rest.get(
-        Routes.guildSoundboardSounds(member.guild.id)
-      ) as Promise<RESTGetAPIGuildSoundboardSoundsResult>,
-      rest.get(
-        Routes.soundboardDefaultSounds()
-      ) as Promise<RESTGetAPISoundboardDefaultSoundsResult>,
+      member.guild.soundboardSounds.fetch(),
+      member.client.fetchDefaultSoundboardSounds(),
     ]);
-    return [...guildSounds.items, ...defaultSounds].filter(sound => sound.available);
+    return [...guildSounds.values(), ...defaultSounds.values()].filter(sound => sound.available);
   };
 
   return {
     list_soundboard_sounds: async () => {
       const sounds = await fetchSounds();
       return JSON.stringify({
-        sounds: sounds.map(sound => ({ id: sound.sound_id, name: sound.name })),
+        sounds: sounds.map(sound => ({ id: sound.soundId, name: sound.name })),
       });
     },
 
@@ -60,17 +51,17 @@ export function createSoundboardTools(
       const sound = findSound(await fetchSounds(), query);
       if (!sound) throw new Error(`No available soundboard sound '${query}'.`);
 
-      await voiceChannel.sendSoundboardSound({ soundId: sound.sound_id, guildId: sound.guild_id });
-      return JSON.stringify({ played: true, id: sound.sound_id, name: sound.name });
+      await voiceChannel.sendSoundboardSound(sound);
+      return JSON.stringify({ played: true, id: sound.soundId, name: sound.name });
     },
   };
 }
 
 /** Matches by ID, then exact name, then partial name. */
-function findSound(sounds: APISoundboardSound[], query: string): APISoundboardSound | undefined {
+function findSound(sounds: SoundboardSound[], query: string): SoundboardSound | undefined {
   const name = query.toLowerCase();
   return (
-    sounds.find(sound => sound.sound_id === query) ??
+    sounds.find(sound => sound.soundId === query) ??
     sounds.find(sound => sound.name.toLowerCase() === name) ??
     sounds.find(sound => sound.name.toLowerCase().includes(name))
   );

@@ -1,32 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ChannelType } from 'discord.js';
+import { ChannelType, Client } from 'discord.js';
 import { createSoundboardTools } from '../dist/tools/soundboard.js';
 
 function sound(id, name, available = true) {
   return { sound_id: id, name, available, guild_id: id.startsWith('g') ? 'guild-1' : undefined };
 }
 
+/** Uses a real discord.js guild and channel, and only fakes Discord's answers. */
 function createTools({
   guildSounds = [],
   defaultSounds = [],
   canUseSoundboard = true,
   type = ChannelType.GuildVoice,
 } = {}) {
+  const client = new Client({ intents: [] });
+  const guild = client.guilds._add({ id: 'guild-1' });
+  const voiceChannel = client.channels._add({ id: 'voice-1', type, guild_id: guild.id }, guild);
+  voiceChannel.permissionsFor = () => ({ has: () => canUseSoundboard });
+  const member = { displayName: 'Marco', guild, client };
+
   const played = [];
   const routes = {
     '/guilds/guild-1/soundboard-sounds': { items: guildSounds },
     '/soundboard-default-sounds': defaultSounds,
   };
-  const member = {
-    displayName: 'Marco',
-    guild: { id: 'guild-1' },
-    client: { rest: { get: async route => routes[route] } },
-  };
-  const voiceChannel = {
-    type,
-    permissionsFor: () => ({ has: () => canUseSoundboard }),
-    sendSoundboardSound: async options => played.push(options),
+  client.rest.get = async route => routes[route];
+  client.rest.post = async (route, { body }) => {
+    assert.equal(route, '/channels/voice-1/send-soundboard-sound');
+    played.push(body);
   };
 
   const tools = createSoundboardTools(member, voiceChannel);
@@ -60,8 +62,8 @@ test('soundboard plays a sound by ID or name', async () => {
   assert.deepEqual(await play({ sound: 'g1' }), { played: true, id: 'g1', name: 'Bruh' });
   assert.deepEqual(await play({ sound: ' AIRHORN ' }), { played: true, id: '2', name: 'airhorn' });
   assert.deepEqual(played, [
-    { soundId: 'g1', guildId: 'guild-1' },
-    { soundId: '2', guildId: undefined },
+    { sound_id: 'g1', source_guild_id: 'guild-1' },
+    { sound_id: '2', source_guild_id: undefined },
   ]);
 });
 
@@ -76,7 +78,7 @@ test('soundboard prefers exact names, then server sounds, then partial matches',
   await play({ sound: 'trom' });
 
   assert.deepEqual(
-    played.map(options => options.soundId),
+    played.map(sound => sound.sound_id),
     ['g2', '4', 'g1']
   );
 });
