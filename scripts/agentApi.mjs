@@ -11,15 +11,9 @@ const agentConfigPath = resolve(
 );
 const agentsUrl = 'https://api.elevenlabs.io/v1/convai/agents';
 
-/**
- * Reads the bundled agent config.
- * @param language - Replaces the main language, `en`, for example `de` for a
- * German server. The agent can still switch to any language in `language_presets`.
- */
-export async function readAgentConfig(language) {
-  const config = JSON.parse(await readFile(agentConfigPath, 'utf8'));
-  if (language) config.conversation_config.agent.language = language;
-  return config;
+/** Reads the bundled agent config. */
+export async function readAgentConfig() {
+  return JSON.parse(await readFile(agentConfigPath, 'utf8'));
 }
 
 function request(apiKey, method, url, config) {

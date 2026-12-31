@@ -8,14 +8,14 @@ import { readAgentConfig, sendAgentConfig } from './agentApi.mjs';
 // are; system tools such as end_call are updated.
 
 loadEnv({ path: resolve(import.meta.dirname, '..', '.env'), quiet: true });
-const { AGENT_ID: agentId, ELEVENLABS_API_KEY: apiKey, AGENT_LANGUAGE: language } = process.env;
+const { AGENT_ID: agentId, ELEVENLABS_API_KEY: apiKey } = process.env;
 
 async function main() {
   if (!agentId || !apiKey) {
     throw new Error('AGENT_ID and ELEVENLABS_API_KEY must be set in .env. Run npm run setup.');
   }
 
-  const config = await readAgentConfig(language?.trim());
+  const config = await readAgentConfig();
   const { tools = [], ...prompt } = config.conversation_config.agent.prompt;
   prompt.built_in_tools = Object.fromEntries(
     tools.filter(tool => tool.type === 'system').map(tool => [tool.name, tool])

@@ -54,9 +54,9 @@ async function promptFor(rl, label, existingValue, { sensitive = false } = {}) {
   return value;
 }
 
-async function createAgent(apiKey, language) {
+async function createAgent(apiKey) {
   console.log('Creating ElevenLabs agent...');
-  const { agent_id: agentId } = await sendAgentConfig(apiKey, await readAgentConfig(language));
+  const { agent_id: agentId } = await sendAgentConfig(apiKey, await readAgentConfig());
   if (!agentId) {
     throw new Error('ElevenLabs did not return an agent_id.');
   }
@@ -107,7 +107,7 @@ async function main() {
           sensitive: true,
         }
       );
-      updates.AGENT_ID = await createAgent(updates.ELEVENLABS_API_KEY, env.AGENT_LANGUAGE?.trim());
+      updates.AGENT_ID = await createAgent(updates.ELEVENLABS_API_KEY);
     }
 
     await writeFile(envPath, upsertEnv(envContents, updates), 'utf8');
