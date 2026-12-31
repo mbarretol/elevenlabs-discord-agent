@@ -1,8 +1,8 @@
 {
-  "name": "elevenlabs-discord-voicebot",
+  "name": "elevenlabs-discord-agent",
+  "private": true,
   "description": "Discord bot for real-time voice conversations with an ElevenLabs AI agent.",
   "license": "MIT",
-  "main": "dist/api/discord/client.js",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -31,6 +31,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
     "eslint": "^10.4.1",
     "globals": "^17.6.0",
     "prettier": "^3.8.3",
