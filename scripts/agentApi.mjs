@@ -46,6 +46,12 @@ export async function sendAgentConfig(apiKey, config, agentId) {
     body = await response.text();
   }
 
+  if (response.status === 401) {
+    throw new Error(
+      `ElevenLabs rejected the API key: ${JSON.parse(body).detail.message}\n` +
+        'Check it or create a new one at https://elevenlabs.io/app/settings/api-keys'
+    );
+  }
   if (!response.ok) {
     throw new Error(`ElevenLabs request failed (${response.status}): ${body}`);
   }

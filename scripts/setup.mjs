@@ -93,6 +93,9 @@ async function main() {
       DISCORD_CLIENT_ID: await promptFor(rl, 'Discord client ID', env.DISCORD_CLIENT_ID),
     };
 
+    // Saved now, so they are not lost if creating the agent fails.
+    await writeFile(envPath, upsertEnv(envContents, updates), 'utf8');
+
     if (env.AGENT_ID) {
       console.log(
         `Keeping ElevenLabs agent ${env.AGENT_ID}. Run npm run update-agent to apply ` +
