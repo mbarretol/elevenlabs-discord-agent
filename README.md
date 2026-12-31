@@ -1,101 +1,66 @@
 # ElevenLabs Discord Agent
 
-A Discord bot that enables natural, real-time voice interactions in your server using [ElevenLabs Agent WebSocket API](https://elevenlabs.io/docs/conversational-ai/docs/introduction) and the [Discord.js Voice API](https://discordjs.guide/voice/#installation), delivering engaging, voice-driven experiences.
+A Discord bot you can talk to. It joins your voice channel, listens to everyone in the call and answers out loud in real time.
+
+Built with TypeScript, [discord.js](https://discord.js.org) and [ElevenLabs Agents](https://elevenlabs.io/docs/eleven-agents/overview).
 
 ## Features
 
-- **Slash Command Support**: `/talk` starts a voice session and `/leave` disconnects the bot.
-- **Real-time Conversations**: WebSocket input and output streaming for low latency voice conversations.
-- **Interruption Handling**: The bot is able to handle interruptions gracefully.
-- **Speaker Awareness**: The agent knows the server, the channel, who is in the call, who joins or leaves, and who is speaking, so it can address people by name in group conversations.
-- **Typing to the Agent**: Messages typed in the voice channel's text chat during a session reach the agent, which answers them out loud. Handy for anyone who is muted.
-- **Group Etiquette**: The agent stays silent when people in the call talk to each other, leaves when asked to, and hangs up after 5 minutes without anyone speaking or as soon as everyone else has left. When a conversation ends, it says so in the channel where `/talk` was used. Short reactions like "yeah", "genau" or "lol" do not interrupt it.
-- **Discord Message Search Tool**: The bundled ElevenLabs agent can search previous Discord messages by text, channel, or first/latest message. Searches are limited to channels that the member who ran `/talk` can read.
-- **Soundboard Tools**: The agent can list and play the server's soundboard sounds, or Discord's default ones, in the voice channel. Playing needs the member who ran `/talk` to have the Use Soundboard permission, and does not work in stage channels.
+- **Real-time conversation**: You can interrupt the bot at any time, just like a person.
+- **Group calls**: It knows who is speaking and stays silent when people talk to each other.
+- **Text chat**: Type in the voice channel's chat and it answers out loud.
+- **Message search**: Ask what someone wrote and it searches your Discord messages.
+- **Soundboard**: Ask for a sound and it plays one in the call.
+- **Leaves on its own**: It hangs up when you ask it to, when everyone has left or after 5 minutes of silence.
 
-## Getting Started
+## How It Works
 
-### Prerequisites
+![Audio flows from Discord through the bot to the ElevenLabs agent and back](docs/architecture.svg)
 
-- Node.js 22.12 or newer
+1. `/talk` brings the bot into your voice channel and connects it to an ElevenLabs agent over a WebSocket.
+2. The bot decodes the audio from Discord and streams it to the agent.
+3. The agent decides when you have finished speaking and sends its answer back as audio.
+4. The bot plays the answer in the call. If you interrupt, it stops right away.
+5. When the agent needs a message search or a sound, it asks the bot to run that tool.
 
-### Setup
+## Setup
 
-1. **Clone the Repository**
+You need Node.js 22.12 or newer, a Discord account and an [ElevenLabs API key](https://elevenlabs.io/app/settings/api-keys).
+
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications).
+   - On the **Bot** page, turn on **Message Content Intent** and copy the token.
+   - On the **OAuth2** page, copy the client ID.
+
+2. Install the project and run the setup. It asks for your keys, creates the ElevenLabs agent and prints an invite link.
 
    ```bash
    git clone https://github.com/mbarretol/elevenlabs-discord-agent
    cd elevenlabs-discord-agent
-   ```
-
-2. Install dependencies.
-
-   ```bash
    npm install
-   ```
-
-3. Create your own Discord application at https://discord.com/developers/applications.
-
-4. Go to the settings tab and click Bot.
-   - Click "Reset Token" and keep the token for setup.
-   - Disable "Public Bot" unless you want your bot to be visible by everyone.
-   - Enable "Message Content Intent". Message search and typing to the agent need it.
-
-5. Go to the OAuth2 tab and copy your "Client ID".
-
-6. Create an ElevenLabs API key at https://elevenlabs.io/app/settings/api-keys.
-
-7. Run the setup script and follow the prompts.
-
-   ```bash
    npm run setup
    ```
 
-   The setup script creates `.env`, creates a Discord-ready ElevenLabs agent from `src/config/elevenlabs/discord-agent.json`, saves the returned `AGENT_ID`, and prints a Discord invite URL. The bundled agent config includes the required audio settings and client tool schemas for Discord message search and the soundboard.
+3. Open the invite link and add the bot to your server.
 
-   Running it again keeps the existing agent. Remove `AGENT_ID` from `.env` first to create a new one.
-
-   The agent speaks English by default and switches to German when someone speaks it. To make another main language the default, set `AGENT_LANGUAGE` in `.env` (for example `de`) before running setup or `npm run update-agent`.
-
-   To apply later changes to `discord-agent.json` to the existing agent, run `npm run update-agent`. It updates the prompt, settings and system tools; client tool definitions are left as they are.
-
-8. Open the generated invite URL in your browser and invite the bot to your server.
-
-9. Deploy the slash commands. Run this again whenever you add or change a command.
+4. Register the slash commands and start the bot.
 
    ```bash
    npm run deploy
+   npm start
    ```
 
-10. Run the bot.
+Join a voice channel and type `/talk`. Use `/leave` to end the call.
 
-    ```bash
-    npm start
-    ```
+## Customize the Agent
 
-11. Once started, your bot should appear online and you can use `/talk` for the bot to join the voice channel. Global slash command changes can take a few minutes to appear in Discord.
+The agent's prompt, voice and settings are in [`discord-agent.json`](src/config/elevenlabs/discord-agent.json). Run `npm run update-agent` to apply your changes.
 
-    **Note:** You must be in a voice channel for the bot to join.
+## Tests
 
-## Latency
-
-Each answer is logged with its latency:
-
+```bash
+npm test
 ```
-Latency: agent audio 850 ms after end of speech (transcript: 310 ms, network round trip: 25 ms)
-```
-
-- **agent audio**: from the user's last voice packet to the first audio of the answer.
-- **transcript**: when the final transcript of the user's turn arrived.
-- **network round trip**: between the bot and ElevenLabs.
-
-To keep it low:
-
-- The bundled agent runs on [Eleven Realtime v1 Mini](https://elevenlabs.io/docs/eleven-agents/customization/realtime-models) (`realtime_model` in the agent config), ElevenLabs' lowest-latency model for voice conversation. Realtime models are rolling out gradually; workspaces without access get the configured LLM and text-to-speech models instead.
-- Host the bot close to ElevenLabs. Its servers are in the USA, the Netherlands and Singapore.
-- Set the voice channel's region override to the region nearest the bot, e.g. Rotterdam for a bot hosted in the Netherlands (voice channel settings, Region Override).
-- After changing `src/config/elevenlabs/discord-agent.json`, run `npm run update-agent` to apply it to your existing agent.
 
 ## License
 
-This project is licensed under the terms of the [MIT license](LICENSE).
+[MIT](LICENSE)
