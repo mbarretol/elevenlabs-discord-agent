@@ -55,12 +55,6 @@ Join a voice channel and type `/talk`. Use `/leave` to end the call.
 
 The agent's prompt, voice and settings are in [`discord-agent.json`](src/config/elevenlabs/discord-agent.json). Run `npm run update-agent` to apply your changes.
 
-## Tests
-
-```bash
-npm test
-```
-
 ## License
 
 [MIT](LICENSE)
