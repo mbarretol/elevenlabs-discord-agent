@@ -8,8 +8,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build": "npm run clean && tsc --project tsconfig.json",
+    "build": "tsc",
     "deploy": "npm run build && node dist/deployCommands.js",
     "setup": "node scripts/setup.mjs",
     "update-agent": "node scripts/update-agent.mjs",
